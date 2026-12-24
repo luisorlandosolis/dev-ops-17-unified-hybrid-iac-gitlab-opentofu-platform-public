@@ -1,0 +1,20 @@
+# OpenTofu / Terraform local files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+plan.cache
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Secrets & local env
+.env
+*.pem
+*.key
+
+# OS / editor
+.DS_Store

@@ -1,0 +1,51 @@
+image:
+  name: ghcr.io/opentofu/opentofu:latest
+  entrypoint: [""]
+
+stages:
+  - init
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_IN_AUTOMATION: "true"
+
+cache:
+  key: "${CI_COMMIT_REF_SLUG}-tofu"
+  paths:
+    - .terraform/
+
+before_script:
+  - tofu --version
+  - tofu init
+
+init:
+  stage: init
+  script:
+    - tofu init
+
+validate:
+  stage: validate
+  script:
+    - tofu validate
+
+plan:
+  stage: plan
+  script:
+    - tofu plan -out=tfplan
+  artifacts:
+    name: tfplan
+    paths:
+      - tfplan
+    expire_in: 1 week
+
+apply:
+  stage: apply
+  script:
+    - tofu apply -auto-approve tfplan
+  dependencies:
+    - plan
+  when: manual
+  only:
+    - main
