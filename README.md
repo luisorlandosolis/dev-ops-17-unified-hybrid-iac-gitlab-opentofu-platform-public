@@ -1,6 +1,6 @@
 # Dev-Ops-17: OpenTofu & GitLab CI/CD Infrastructure-as-Code Platform
 
-![Dev-Ops-17 OpenTofu & GitLab CI/CD Architecture](diagrams/opentofu-gitlab-architecture.jpeg)
+![Dev-Ops-17 OpenTofu & GitLab CI/CD Architecture](./diagrams/opentofu-gitlab-architecture.jpeg)
 
 
 ![OpenTofu](https://img.shields.io/badge/IaC-OpenTofu_>=1.8.0-FFDA18?style=flat&logo=opentofu&logoColor=black)
