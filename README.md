@@ -1,4 +1,5 @@
 # Dev-Ops-17: OpenTofu & GitLab CI/CD Infrastructure-as-Code Platform
+
 ![Dev-Ops-17 OpenTofu & GitLab CI/CD Architecture](diagrams/opentofu-gitlab-architecture.jpeg)
 
 
