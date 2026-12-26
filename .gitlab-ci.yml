@@ -14,7 +14,7 @@ variables:
 cache:
   key: "${CI_COMMIT_REF_SLUG}-tofu"
   paths:
-    - .terraform/
+    - environments/proxmox-prod/.terraform/
 
 before_script:
   - tofu --version
@@ -46,6 +46,61 @@ apply:
     - tofu apply -auto-approve tfplan
   dependencies:
     - plan
+  when: manual
+  only:
+    - main
+
+proxmox-plan:
+  stage: plan
+  tags:
+    - proxmox
+  before_script:
+    - tofu --version
+    - cd environments/proxmox-prod
+    - export TF_HTTP_USERNAME="luiso.solis"
+    - export TF_HTTP_PASSWORD="${GITLAB_STATE_TOKEN}"
+    - |
+      tofu init -reconfigure \
+        -backend-config="address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod" \
+        -backend-config="lock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="unlock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="username=luiso.solis" \
+        -backend-config="password=${GITLAB_STATE_TOKEN}" \
+        -backend-config="lock_method=POST" \
+        -backend-config="unlock_method=DELETE" \
+        -backend-config="retry_wait_min=5"
+  script:
+    - tofu validate
+    - tofu plan -out=tfplan
+  artifacts:
+    name: proxmox-tfplan
+    paths:
+      - environments/proxmox-prod/tfplan
+    expire_in: 1 week
+
+proxmox-apply:
+  stage: apply
+  tags:
+    - proxmox
+  before_script:
+    - tofu --version
+    - cd environments/proxmox-prod
+    - export TF_HTTP_USERNAME="luiso.solis"
+    - export TF_HTTP_PASSWORD="${GITLAB_STATE_TOKEN}"
+    - |
+      tofu init -reconfigure \
+        -backend-config="address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod" \
+        -backend-config="lock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="unlock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="username=luiso.solis" \
+        -backend-config="password=${GITLAB_STATE_TOKEN}" \
+        -backend-config="lock_method=POST" \
+        -backend-config="unlock_method=DELETE" \
+        -backend-config="retry_wait_min=5"
+  script:
+    - tofu apply -auto-approve tfplan
+  dependencies:
+    - proxmox-plan
   when: manual
   only:
     - main

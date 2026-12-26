@@ -67,12 +67,12 @@ ENGINEER (MR WORKFLOW)                GITLAB CI/CD RUNNER (OpenTofu 1.8)
 
 | Layer | Technologies & Standards | Live / Target Specification |
 | :--- | :--- | :--- |
-| **IaC Engine** | OpenTofu (>= 1.8.0), ghcr.io/opentofu/opentofu:1.8 | Executes declarative provisioning, formatting checks, validation, and encrypted plan caching. |
+| **IaC Engine** | OpenTofu v1.13.13 (cached at `environments/proxmox-prod/.terraform/`) | Executes declarative provisioning, formatting checks, validation, and encrypted plan caching. |
 | **CI/CD & Orchestration** | GitLab CI/CD (.gitlab-ci.yml), MR Workflow | Runs validate -> plan -> manual apply stages with dynamic CI_JOB_TOKEN backend authentication. |
 | **Remote State Backend** | GitLab Managed HTTP Backend (backend "http" {}) | Stores Terraform/OpenTofu state remotely with HTTP locking (POST / DELETE lock endpoints). |
 | **State & Plan Security** | OpenTofu Native Encryption (pbkdf2 + aes_gcm) | Encrypts both state and plan.cache artifacts client-side via TF_VAR_state_encryption_passphrase. |
 | **Cloud Provider (Phase 1)** | Azure (hashicorp/azurerm ~> 4.0) | Manages cloud resources for the **Dev-Ops-15.5 FinOps Stack** (environments/azure-prod). |
-| **On-Prem Provider (Future)** | Proxmox Provider (environments/proxmox-prod) | Manages bare-metal/VM nodes for the **Dev-Ops-16 Aegis Nodes**. |
+| **On-Prem Provider** | Proxmox (`bpg/proxmox v0.127.0`) | Proxmox VE 9.3 via `jumpbox-proxmox-runner` (v19.7.0, shell executor). |
 | **Drift Detection (Future)** | GitLab Scheduled Pipelines | Runs tofu plan -detailed-exitcode on a schedule to detect out-of-band infrastructure changes. |
 
 ---
@@ -88,6 +88,9 @@ ENGINEER (MR WORKFLOW)                GITLAB CI/CD RUNNER (OpenTofu 1.8)
 
 | Variable | Visibility / Protection | Purpose |
 | :--- | :--- | :--- |
+| `PROXMOX_VE_ENDPOINT` | Variable | Proxmox VE API endpoint URL |
+| `PROXMOX_VE_API_TOKEN` | Masked | Proxmox VE API token for `bpg/proxmox` provider |
+| `GITLAB_STATE_TOKEN` | Masked | GitLab Legacy PAT (`api` scope) for HTTP remote state auth |
 | ARM_CLIENT_ID | Masked / Protected | Azure Service Principal App ID |
 | ARM_CLIENT_SECRET | Masked / Protected | Azure Service Principal Secret |
 | ARM_SUBSCRIPTION_ID | Masked / Protected | Target Azure Subscription ID (required by azurerm ~> 4.0) |
@@ -100,15 +103,16 @@ ENGINEER (MR WORKFLOW)                GITLAB CI/CD RUNNER (OpenTofu 1.8)
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| **Phase 1** | environments/azure-prod starter (backend.tf, providers.tf, minimal .gitlab-ci.yml) | **In Progress** |
-| **Phase 2** | Scheduled Drift Detection pipeline (tofu plan -detailed-exitcode) & alerting | Planned |
-| **Phase 3** | Proxmox provider integration (environments/proxmox-prod — Dev-Ops-16 Aegis Nodes) | Planned |
+| **Phase 1** | environments/azure-prod starter + self-hosted Proxmox runner + GitLab HTTP Remote State (`proxmox-prod`) | **Complete** |
+| **Phase 2** | CI cache fix, first managed Debian 12 LXC (`test-lxc-gitops`, `VMID 250`), clean `No changes` proof (`#3250216434`) | **Complete** |
+| **Phase 3** | Scheduled Drift Detection pipeline (`tofu plan -detailed-exitcode`) & alerting | Planned |
 | **Phase 4** | Migrate from static ARM_CLIENT_SECRET to GitLab OIDC / Azure Workload Identity Federation | Planned |
 
 ---
 
 ## 5. Documentation & Operational Runbooks
 
+- **Handoff & Ops Runbook:** [docs/HANDOFF.md](docs/HANDOFF.md)
 - **Architecture & Decisions:** [docs/architecture.md](docs/architecture.md) | [docs/decisions.md](docs/decisions.md) | [docs/build-log.md](docs/build-log.md) | [docs/build-plan.md](docs/build-plan.md) | [docs/changelog.md](docs/changelog.md) | [docs/lessons-learned.md](docs/lessons-learned.md)
 - **Discovery & Baselines:** [docs/discovery/azure-finops-baseline.md](docs/discovery/azure-finops-baseline.md) | [docs/discovery/proxmox-aegis-baseline.md](docs/discovery/proxmox-aegis-baseline.md)
 - **State Security & Drift:** [docs/state-security/gitlab-http-backend.md](docs/state-security/gitlab-http-backend.md) | [docs/state-security/opentofu-encryption.md](docs/state-security/opentofu-encryption.md) | [docs/drift-detection/scheduled-pipeline-design.md](docs/drift-detection/scheduled-pipeline-design.md)
@@ -119,10 +123,28 @@ ENGINEER (MR WORKFLOW)                GITLAB CI/CD RUNNER (OpenTofu 1.8)
 ## 6. Live Production Evidence (screenshots/)
 
 ### GitLab CI/CD Pipeline (validate -> plan -> manual apply)
-*Add screenshot once Phase 1 pipeline completes:* ![GitLab CI/CD Pipeline](screenshots/gitlab-pipeline-pass.png)
+Pipeline `#3250216434` (`init`, `validate`, `proxmox-plan` green): ![GitLab CI/CD Pipeline](screenshots/gitlab-pipeline-pass.png)
 
 ### Encrypted State Backend Verification
-*Add screenshot once initial state is pushed:* ![GitLab Encrypted State](screenshots/gitlab-http-state.png)
+Job `#19327550203` (`No changes. Your infrastructure matches the configuration.`): ![GitLab Encrypted State](screenshots/gitlab-http-state.png)
 
 ### Scheduled Drift Detection (tofu plan -detailed-exitcode)
-*Add screenshot once Phase 2 is live:* ![Drift Detection](screenshots/drift-detection-check.png)
+*Add screenshot once Phase 3 is live:* ![Drift Detection](screenshots/drift-detection-check.png)
+
+---
+> **Latest Update (2026-12-24):** Self-hosted GitLab Runner (`jumpbox-proxmox-runner`, tagged `proxmox`) registered and Proxmox VE 9.3.1 API connectivity verified. CI/CD variables configured (`PROXMOX_VE_ENDPOINT`, `PROXMOX_VE_API_TOKEN`). See [`docs/HANDOFF.md`](docs/HANDOFF.md) for next steps.
+
+> **Latest Update (2026-12-24, Session 2):** Pipeline `#3245913000` passed both `proxmox-plan` (OpenTofu `v1.13.13`, `bpg/proxmox v0.127.0`) and Azure `plan`. See [`docs/HANDOFF.md`](docs/HANDOFF.md) for details.
+
+> **Latest Update (2026-12-26):** `environments/proxmox-prod/` is now live on GitLab HTTP Remote State with locking. Verified baseline: `0 added, 0 changed, 0 destroyed` (`proxmox_version = "9.3"`, `existing_vm_count = 3`). See [`docs/HANDOFF.md`](docs/HANDOFF.md) for the full ops runbook.
+
+> **Latest Update (2026-12-26, Phase 2 Complete):** `dev-ops-17` is complete end-to-end. Fixed CI cache path, provisioned and verified first GitOps-managed LXC (`test-lxc-gitops`, `VMID 250`), and confirmed clean `No changes` drift check in Pipeline `#3250216434`. See [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
+### State & Plan Security (Client-Side Encryption)
+
+Beyond GitLab's server-side encryption at rest, `environments/proxmox-prod` enforces **OpenTofu native client-side encryption** (`enforced = true`) for both remote state and saved plan artifacts:
+
+- **Key Derivation:** `pbkdf2` derives the encryption key directly on the runner from a masked, protected CI/CD variable (`TF_VAR_state_encryption_passphrase`).
+- **Cipher:** `aes_gcm` (authenticated encryption) protects both the remote state file and the `tfplan` binary artifact *before* either leaves the runner.
+- **Gated Apply Integrity:** `proxmox-apply` executes the exact encrypted `tfplan` produced during `proxmox-plan`—so only what a human approved is applied, and neither the state nor the plan artifact is readable without the passphrase.
+- **Strict Enforcement:** The one-time unencrypted migration fallback has been removed; OpenTofu rejects any unencrypted state or plan going forward.
