@@ -134,7 +134,7 @@ Pipeline running (`init`, `validate`, `proxmox-plan` green; `plan` running): ![G
 GitLab HTTP Terraform state (`proxmox-prod`): ![GitLab Terraform State](./screenshots/gitlab-terraform-state.png)
 
 ### Scheduled Drift Detection (tofu plan -detailed-exitcode)
-*Add screenshot once Phase 3 is live:* ![Drift Detection](screenshots/drift-detection-check.png)
+*Drift Detection (`drift-detection-check.png`): Pending Phase 3 deployment.*
 
 ---
 > **Latest Update (2026-12-24):** Self-hosted GitLab Runner (`jumpbox-proxmox-runner`, tagged `proxmox`) registered and Proxmox VE 9.3.1 API connectivity verified. CI/CD variables configured (`PROXMOX_VE_ENDPOINT`, `PROXMOX_VE_API_TOKEN`). See [`docs/HANDOFF.md`](docs/HANDOFF.md) for next steps.
