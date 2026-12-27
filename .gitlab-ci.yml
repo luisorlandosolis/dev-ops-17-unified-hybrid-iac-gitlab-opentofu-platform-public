@@ -104,3 +104,44 @@ proxmox-apply:
   when: manual
   only:
     - main
+
+drift-check:proxmox-prod:
+  stage: plan
+  tags:
+    - proxmox
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  allow_failure:
+    exit_codes:
+      - 2
+  before_script:
+    - tofu --version
+    - cd environments/proxmox-prod
+    - export TF_HTTP_USERNAME="luiso.solis"
+    - export TF_HTTP_PASSWORD="${GITLAB_STATE_TOKEN}"
+    - |
+      tofu init -reconfigure \
+        -backend-config="address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod" \
+        -backend-config="lock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="unlock_address=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/proxmox-prod/lock" \
+        -backend-config="username=luiso.solis" \
+        -backend-config="password=${GITLAB_STATE_TOKEN}" \
+        -backend-config="lock_method=POST" \
+        -backend-config="unlock_method=DELETE" \
+        -backend-config="retry_wait_min=5"
+  script:
+    - |
+      set +e
+      tofu plan -detailed-exitcode -no-color
+      EXIT_CODE=$?
+      set -e
+      if [ $EXIT_CODE -eq 0 ]; then
+        echo "No drift detected."
+        exit 0
+      elif [ $EXIT_CODE -eq 2 ]; then
+        echo "DRIFT DETECTED! Review the plan output above."
+        exit 2
+      else
+        echo "Error running OpenTofu plan (exit code $EXIT_CODE)."
+        exit 1
+      fi
