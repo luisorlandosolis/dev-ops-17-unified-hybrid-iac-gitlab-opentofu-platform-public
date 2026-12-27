@@ -129,6 +129,10 @@ Pipeline `#3250216434` (`init`, `validate`, `proxmox-plan` green): ![GitLab CI/C
 ### Encrypted State Backend Verification
 Job `#19327550203` (`No changes. Your infrastructure matches the configuration.`): ![GitLab Encrypted State](screenshots/gitlab-http-state.png)
 
+Pipeline running (`init`, `validate`, `proxmox-plan` green; `plan` running): ![GitLab Pipeline Running](./screenshots/gitlab-pipeline-running.png)
+
+GitLab HTTP Terraform state (`proxmox-prod`): ![GitLab Terraform State](./screenshots/gitlab-terraform-state.png)
+
 ### Scheduled Drift Detection (tofu plan -detailed-exitcode)
 *Add screenshot once Phase 3 is live:* ![Drift Detection](screenshots/drift-detection-check.png)
 
